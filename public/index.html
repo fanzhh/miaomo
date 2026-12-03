@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>描摹帖生成器 · 碑帖 PDF 转描红／读帖页</title>
+<meta name="description" content="上传碑帖 PDF，在浏览器内切字重排成可打印的描红／读帖页，格径与版面自定。文件不上传服务器。">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23f7f4ee'/><path d='M6 6h20v20H6z' fill='none' stroke='%23a8443c' stroke-width='2'/><path d='M16 6v20M6 16h20' stroke='%23d8a6a2' stroke-width='1.5'/></svg>">
+<style>
+:root{--paper:#f7f4ee;--ink:#241f1b;--sub:#6f665c;--line:#ded6c9;--accent:#a8443c;--accent-soft:#f0e0dd}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Songti SC","Songti TC",Georgia,serif;-webkit-font-smoothing:antialiased}
+header{padding:30px 32px 16px;border-bottom:1px solid var(--line)}
+h1{margin:0;font-size:25px;letter-spacing:.16em;font-weight:400}
+header p{margin:8px 0 0;color:var(--sub);font-size:13.5px;letter-spacing:.04em}
+main{display:grid;grid-template-columns:360px 1fr;min-height:calc(100vh - 92px)}
+aside{padding:22px 26px 40px;border-right:1px solid var(--line)}
+section{padding:22px 30px 40px;overflow:auto}
+.drop{border:1.5px dashed #c8bcac;border-radius:8px;padding:22px 16px;text-align:center;cursor:pointer;transition:.15s;background:#fffdf8}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--accent-soft)}
+.drop b{display:block;font-size:14px;font-weight:400;letter-spacing:.06em}
+.drop span{font-size:12px;color:var(--sub)}
+.hint{margin-top:10px;font-size:12px;color:var(--sub);line-height:1.7}
+.hint a{color:var(--accent)}
+label.t{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);letter-spacing:.06em;margin-bottom:8px}
+label.t b{color:var(--ink);font-weight:400}
+.row{margin-top:18px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+select,input[type=number]{width:100%;padding:7px 9px;border:1px solid var(--line);background:#fffdf8;border-radius:5px;font-family:inherit;font-size:13.5px;color:var(--ink)}
+.segs{display:flex;gap:6px;flex-wrap:wrap}
+.seg{flex:1;min-width:60px;text-align:center;padding:7px 4px;border:1px solid var(--line);border-radius:5px;font-size:13px;cursor:pointer;background:#fffdf8;transition:.12s;user-select:none}
+.seg.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button.act{margin-top:22px;width:100%;padding:12px;border:none;border-radius:6px;background:var(--ink);color:#fff;font-family:inherit;font-size:14px;letter-spacing:.12em;cursor:pointer}
+button.act:disabled{opacity:.35;cursor:default}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line);margin-top:10px}
+.prog{height:3px;background:var(--line);border-radius:2px;margin-top:16px;overflow:hidden;display:none}
+.prog i{display:block;height:100%;width:0;background:var(--accent);transition:.3s}
+.msg{font-size:12.5px;color:var(--sub);margin-top:9px;min-height:18px}
+.view{background:#fffdf8;border:1px solid var(--line);border-radius:8px;padding:16px;display:flex;align-items:center;justify-content:center;min-height:520px}
+.view img{max-width:100%;max-height:78vh;box-shadow:0 1px 8px rgba(0,0,0,.08)}
+.view .ph{color:#a89d8e;font-size:13px;letter-spacing:.1em}
+dl.facts{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13px;margin:16px 0 0;color:var(--sub)}
+dl.facts dt{letter-spacing:.06em}
+dl.facts dd{margin:0;color:var(--ink);word-break:break-all}
+a.dl{display:block;margin-top:18px;padding:11px;text-align:center;border-radius:6px;background:var(--accent);color:#fff;text-decoration:none;font-size:14px;letter-spacing:.06em}
+.note{margin-top:20px;font-size:12px;color:var(--sub);line-height:1.8;border-top:1px solid var(--line);padding-top:14px}
+footer{padding:18px 32px 30px;border-top:1px solid var(--line);color:var(--sub);font-size:12px;letter-spacing:.04em}
+footer a{color:var(--sub)}
+@media(max-width:820px){main{grid-template-columns:1fr}aside{border-right:none;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>描摹帖生成器</h1>
+  <p>上传碑帖 PDF，切字重排成可打印的描红／读帖页，格径与版面自定。全部在你的浏览器内完成。</p>
+</header>
+<main>
+<aside>
+  <div class="drop" id="drop">
+    <b>选择或拖入 PDF</b>
+    <span>碑帖影印本、拓本册页、字帖扫描件</span>
+  </div>
+  <input type="file" id="file" accept="application/pdf" hidden>
+  <div class="hint" id="fileinfo">尚未选择文件 · 也可以直接试 <a href="#" id="sample">示例（多寶塔碑一頁）</a></div>
+
+  <div class="row">
+    <label class="t">格径 <b><span id="cellv">16</span> mm</b></label>
+    <input type="range" id="cell" min="10" max="45" step="0.5" value="16">
+  </div>
+
+  <div class="row">
+    <label class="t">纸型</label>
+    <div class="segs" id="paper">
+      <div class="seg on" data-v="A4">A4</div>
+      <div class="seg" data-v="A3">A3</div>
+    </div>
+  </div>
+
+  <div class="row">
+    <label class="t">样式</label>
+    <div class="segs" id="style">
+      <div class="seg on" data-v="trace">淡朱描红</div>
+      <div class="seg" data-v="gray">浅灰描红</div>
+      <div class="seg" data-v="read">深墨读帖</div>
+    </div>
+  </div>
+
+  <div class="row">
+    <label class="t">格线</label>
+    <div class="segs" id="grid">
+      <div class="seg on" data-v="mizi">米字格</div>
+      <div class="seg" data-v="tian">田字格</div>
+      <div class="seg" data-v="square">方格</div>
+      <div class="seg" data-v="none">无</div>
+    </div>
+  </div>
+
+  <div class="row">
+    <label class="t">源页切分 <b>每页 列 × 行</b></label>
+    <div class="two">
+      <input type="number" id="ncol" min="1" max="30" value="4">
+      <input type="number" id="nrow" min="1" max="30" value="8">
+    </div>
+    <div class="hint">剪裱拓常见 4 × 8；一页一字的字帖用 1 × 1。</div>
+  </div>
+
+  <div class="row">
+    <label class="t">双图版次序</label>
+    <div class="segs" id="order">
+      <div class="seg on" data-v="1">先右后左</div>
+      <div class="seg" data-v="0">先左后右</div>
+    </div>
+  </div>
+
+  <div class="row">
+    <label class="t">源页范围 <b>起 / 止</b></label>
+    <div class="two">
+      <input type="number" id="first" min="1" value="1">
+      <input type="number" id="last" min="1" value="1">
+    </div>
+  </div>
+
+  <button class="act" id="preview" disabled>生成预览</button>
+  <button class="act ghost" id="gen" disabled>生成整册 PDF</button>
+  <div class="prog" id="prog"><i></i></div>
+  <div class="msg" id="msg"></div>
+
+  <div class="note">
+    文件不上传，处理全在本地浏览器里跑。大文件请先缩小页范围。<br>
+    扫描越清晰，切出的字越干净；黑底白字的拓本会自动反相。
+  </div>
+</aside>
+
+<section>
+  <div class="view" id="view"><div class="ph">预览会显示在这里</div></div>
+  <dl class="facts" id="facts" hidden>
+    <dt>源文件</dt><dd id="f-name">—</dd>
+    <dt>源页数</dt><dd id="f-pages">—</dd>
+    <dt>每页字数</dt><dd id="f-per">—</dd>
+  </dl>
+  <div id="dlbox"></div>
+</section>
+</main>
+<footer>
+  纯前端工具 · 依赖 pdf.js 与 jsPDF ·
+  <a href="https://github.com/fanzhh/miaomo" target="_blank" rel="noopener">源码</a>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
