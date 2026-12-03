@@ -1,0 +1,14 @@
+
+ ⛅️ wrangler 4.152.0 (update available 4.171.0)
+───────────────────────────────────────────────
+
+[31m✘ [41;31m[[41;97mERROR[41;31m][0m [1mThe Pages project "miaomo" does not exist.[0m
+
+  Maybe you intended to deploy a Worker project instead? Workers are the recommended way to deploy all new projects. If so, run `wrangler deploy`.
+  
+  If you are targeting an existing Pages project, verify that the project name is correct and that it exists in your account (the account in use has id ace96bd46e81875531077083eaaae96f).
+  
+  Otherwise, if you are trying to create a new Pages project, start by running: `wrangler pages project create` (though we strongly recommend using Workers instead).
+
+
+🪵  Logs were written to "/Users/mac/Library/Preferences/.wrangler/logs/wrangler-2026-12-03_21-02-14_317.log"
